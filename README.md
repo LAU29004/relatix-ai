@@ -1,192 +1,186 @@
-# Relatix
+# Relatix AI
 
-> Discover the hidden relationships within your data.
+**Understand what you know. Discover what you don't.**
 
-**Transformation-aware data relationship discovery and validation engine**
+An adaptive skill assessment and prerequisite-aware learning engine that estimates conceptual mastery from assessment evidence and recommends targeted practice.
 
-Status: Proposed architecture / pre-implementation. Features and metrics below are requirements or targets, not completed work.
+## Problem
 
-## 1. Problem statement
+Course completion, question counts and aggregate scores do not reliably measure mastery. A learner struggling with dynamic programming may actually have gaps in recursion, state representation or recurrence construction. Relatix aims to identify probable underlying gaps and select useful next questions instead of recommending an entire course again.
 
-Organizations maintain disconnected CSV files, spreadsheets and databases with inconsistent naming conventions, identifier formats, missing constraints and undocumented relationships. Manual schema matching and join construction are time-consuming and can silently introduce incorrect matches or duplicate rows.
+## Proposed differentiation
 
-Relatix aims to discover candidate relationships, explain their evidence, infer safe normalization transformations, validate join behavior and learn from human corrections. It is a local-first ML engineering project, not an LLM wrapper.
+Bayesian knowledge tracing (BKT), deep knowledge tracing (DKT), item response theory (IRT), computerized adaptive testing and prerequisite graphs are established techniques. Relatix proposes combining prerequisite-aware diagnostic assessment, uncertainty-aware question selection and explainable remediation in a local-first developer learning product. Its research hypothesis is that this combination can improve gap localization and reduce assessment length relative to simpler baselines. Novelty is not verified; conduct a literature and competitor review before making research claims.
 
-## 2. Example
+## Initial scope
 
-| customers.customer_id | transactions.client_ref | subscriptions.member_code |
-|---|---|---|
-| CUST-001 | 001 | U001 |
-| CUST-002 | 002 | U002 |
+Start with DSA in C++: arrays, hashing, recursion, binary search, trees, graphs and dynamic programming. Use curated multiple-choice, code tracing and conceptual questions with reviewed answers and skill tags. Do not execute arbitrary learner code in the MVP. Later add isolated code execution and other domains.
 
-The engine should propose prefix normalization while preserving leading zeros, test overlap and collisions, infer candidate cardinality, and present evidence for approval. Shared values alone do not establish semantic identity or a foreign-key constraint.
+### Example journey
 
-## 3. Differentiation and research hypothesis
+1. Learner selects dynamic programming and completes a short diagnostic.
+2. The engine updates mastery estimates for tagged concepts.
+3. The prerequisite graph identifies plausible gaps in recursion and state representation.
+4. The engine selects a discriminating question to distinguish these hypotheses.
+5. The learner receives a ranked remediation plan, evidence and uncertainty.
+6. Subsequent assessments update the profile and measure progress.
 
-Existing work includes Valentine (schema matching), Starmie (table representation learning), and foreign-key discovery systems. Relatix does not claim to invent schema matching. Its proposed differentiator is the integration of transformation-aware matching, calibrated relationship ranking, join-impact validation and feedback-driven improvement. Novelty must be verified through a literature and competitor review before making research claims.
-
-Hypothesis: combining semantic and statistical features with bounded transformation search improves relationship recall on inconsistent identifiers without materially reducing precision compared with exact-match and schema-matching baselines.
-
-References for investigation:
-- https://github.com/delftdata/valentine
-- https://www.vldb.org/pvldb/vol16/p1726-fan.pdf
-
-## 4. Scope
-
-### MVP
-- CSV and XLSX ingestion; multiple sheets treated as separate tables.
-- Column profiling: types, nulls, distinct counts, uniqueness, patterns and representative samples.
-- Cross-table candidate generation and directional inclusion checks.
-- Bounded, auditable transformation search: trim, case normalization, prefix/suffix removal and safe format normalization.
-- Deterministic matching baseline and trained XGBoost relationship classifier.
-- Join validation: coverage, orphan rate, duplicate amplification, cardinality and normalization collisions.
-- Interactive relationship graph, evidence panel, accept/reject/correct feedback and SQL export.
-- Local execution, tests and reproducible evaluation.
-
-### Later extensions
-- Read-only PostgreSQL connectors, composite keys, contextual column embeddings, Siamese encoders, graph neural networks and active learning.
-- Versioned feedback-driven retraining, subject to validation gates.
-- Large dataset optimization using sketches, blocking and approximate candidate retrieval.
-
-### Non-goals
-- Automatically modifying source datasets or production schemas.
-- Treating inferred relationships as verified constraints.
-- Arbitrary executable transformation code or unrestricted SQL execution.
-- Mandatory commercial LLM APIs or unnecessary microservices.
-
-## 5. Architecture
+## Architecture
 
 ```mermaid
 flowchart TD
-    A[CSV / Excel / database later] --> B[Ingestion and profiling]
-    B --> C[Candidate generation]
-    C --> D[Transformation search]
-    D --> E[Statistical and semantic features]
-    E --> F[Relationship classifier]
-    F --> G[Join validation]
-    G --> H[Evidence and relationship graph]
-    H --> I[Human review and SQL export]
-    I --> J[Versioned feedback dataset]
-    J --> K[Offline training and evaluation]
-    K --> L[Approved model registry]
-    L --> F
+ A[Next.js learner dashboard] --> B[FastAPI]
+ B --> C[Assessment service]
+ C --> D[Curated question bank]
+ C --> E[Response history]
+ E --> F[Mastery estimation: BKT]
+ F --> G[Prerequisite graph and gap ranking]
+ G --> H[Adaptive question selection]
+ D --> H
+ H --> C
+ G --> I[Personalized learning plan]
+ I --> A
+ E --> J[Offline model training and evaluation]
+ J --> F
 ```
 
-Use a modular monolith initially. Keep the core discovery engine independent of HTTP and UI. Run costly scans as bounded background jobs when needed.
+## AI and ML strategy
 
-## 6. Technology stack
+### 1. Bayesian knowledge tracing (baseline)
 
-| Layer | Technology |
+Maintain per-learner, per-skill mastery probabilities. Parameters: initial mastery L0, learning transition T, guess G and slip S. For prior mastery p, a correct answer updates mastery to p(1-S)/(p(1-S)+(1-p)G); an incorrect answer updates it to pS/(pS+(1-p)(1-G)). Apply learning transition p_next = posterior + (1-posterior)T. Use documented initial parameters and later fit on training sequences. Distinguish assessment evidence from learning opportunities; do not assume every response teaches a skill. Start with single-primary-skill items to avoid double-counting evidence.
+
+### 2. Prerequisite graph
+
+Represent concepts as a directed acyclic graph (prerequisite -> dependent). Validate cycles and missing nodes. Rank possible gaps using mastery, uncertainty, prerequisite relevance and observed errors. A graph edge is not proof of causation. Confirm suspected gaps with targeted questions rather than automatically marking prerequisites as unmastered.
+
+### 3. Item response theory
+
+Implement a Rasch/1PL baseline, then optionally 2PL: P(correct) = sigmoid(a(theta-b)), where theta is ability, b difficulty and a discrimination. Calibrate on sufficient training data; initially use curated difficulty levels. Do not treat uncalibrated parameters as measured psychometric quantities.
+
+### 4. Adaptive question selection
+
+Compare random, fixed difficulty and uncertainty-based selection. Select eligible unseen items using expected information gain, skill coverage, prerequisite relevance and exposure limits. Stop at a configurable question budget or uncertainty threshold. Avoid repeated items and overconfident mastery claims.
+
+### 5. Deep knowledge tracing (advanced)
+
+Train a small PyTorch GRU/LSTM on chronological skill-response sequences to predict next-response correctness. Compare against BKT and simple frequency/logistic baselines. Use masked losses for padding and prevent future-response leakage. Only add graph-aware neural models if simpler methods establish a useful benchmark. No GPU dependency for the first milestone.
+
+### 6. Learning path generation
+
+Use graph traversal and ranked gaps to recommend reviewed learning resources and practice items in prerequisite order. Reassess after practice. Treat mastery estimates as uncertain predictions, not diagnoses or guaranteed learning outcomes.
+
+## Data strategy
+
+- Curated DSA question bank with stable IDs, skill tags, difficulty, answer keys, distractor rationales and resource references.
+- Synthetic learner trajectories with known latent mastery and injected slips/guesses for testing diagnostic logic. Synthetic performance is not evidence of real-world efficacy.
+- Investigate ASSISTments and EdNet for public knowledge-tracing benchmarks; verify access, licensing and dataset terms before download. Their domains do not directly validate DSA mastery.
+- Collect consented, pseudonymous real learner interactions later. No scraping proprietary question banks.
+- Split by learner and preserve chronological order; fit preprocessing and model parameters on training data only. Evaluate unseen items or concepts separately when feasible.
+
+## Evaluation
+
+| Metric | Purpose |
 |---|---|
-| Core | Python 3.11+, Polars, DuckDB |
-| API | FastAPI, Pydantic |
-| ML | scikit-learn, XGBoost |
-| Optional semantic features | Sentence Transformers |
-| Advanced research | PyTorch, PyTorch Geometric |
-| Frontend | Next.js, TypeScript, React Flow |
-| Metadata | SQLite initially; PostgreSQL when justified |
-| Experiments | MLflow or versioned local experiment artifacts |
-| Tests | pytest, frontend tests |
-| Packaging | Docker, GitHub Actions |
+| ROC-AUC, log loss, Brier score | Next-response prediction and calibration |
+| Top-k gap precision/recall | Gap localization on synthetic or independently annotated ground truth |
+| Questions to target confidence | Assessment efficiency |
+| Skill coverage and item exposure | Adaptive policy quality |
+| Pre/post assessment improvement | Learning outcomes, requiring real learner studies |
 
-Prefer CPU-compatible baselines; GPU acceleration is optional. Pin compatible dependency versions after inspecting the environment.
+Compare BKT, logistic baseline and DKT; compare adaptive selection against random and fixed assessments at matched budgets. Report sample sizes, uncertainty, limitations and runtime. Do not fabricate results or claim mastery accuracy from next-response prediction alone.
 
-## 7. Repository structure
+## Technology stack
+
+Python 3.11 (if installed), FastAPI, Pydantic, SQLite, NumPy, scikit-learn (later), NetworkX, PyTorch (advanced milestone), Next.js/TypeScript and React Flow (later), pytest. Use a modular monolith; no mandatory LLM APIs, Docker, Redis or external database server in the MVP.
+
+## Repository structure
 
 ```text
 relatix-ai/
-  apps/
-    backend/
-    frontend/
-  core/
-    ingestion/
-    profiling/
-    candidates/
-    transformations/
-    matching/
-    validation/
-    graph/
+  apps/backend/
+  apps/frontend/           # later
+  relatix/
+    assessment/
+    knowledge/
+    tracing/
+    adaptive/
+    recommendations/
   ml/
     datasets/
-    features/
     training/
     evaluation/
-    inference/
-  data/
-    synthetic/
+  data/fixtures/
   tests/
-  benchmarks/
+  scripts/
   docs/
+  .venv/                   # ignored
+  pyproject.toml
   AGENTS.md
   README.md
-  pyproject.toml
-  .gitignore
 ```
 
-Adapt this structure to the existing repository rather than overwriting existing work. Ignore uploaded data, secrets, virtual environments and large model artifacts in Git.
+## API contracts (planned)
 
-## 8. Core algorithms
+- GET /skills: concept graph and metadata
+- POST /sessions: create diagnostic session with target skill and budget
+- GET /sessions/{id}/next: return eligible question without answer key
+- POST /sessions/{id}/responses: validate and record response, update mastery once
+- GET /sessions/{id}/report: mastery estimates, evidence, uncertainty and ranked gaps
+- GET /learners/{id}/plan: prerequisite-ordered recommendations
 
-### Profiling and candidate generation
-Infer logical types conservatively; retain raw values and leading zeros. Compute directional containment |A ∩ B| / |A| and Jaccard |A ∩ B| / |A ∪ B| over non-null distinct values, handling empty sets explicitly. Use type and pattern blocking to avoid comparing every column pair. Retain provenance and sampling metadata.
+Use stable identifiers, validation, idempotent response submission and session ownership checks before multi-user deployment. Keep answer keys server-side.
 
-### Transformation discovery
-Search a bounded allowlist of deterministic transformations on each side of a candidate pair. Score improvements in containment, penalize complexity and collisions, and reject destructive or ambiguous mappings. Validate selected transformations on held-out values where feasible. Never silently modify source files.
+## Frontend (later milestone)
 
-### Relationship prediction
-Train an XGBoost classifier using name similarity, type compatibility, directional overlap, uniqueness, null rate, format similarity, transformed overlap, collision rate and context features. Separate semantic equivalence from joinability and key direction. Initially classify candidate join relationships; infer cardinality separately. Calibrate probabilities on a dedicated validation split. If no trained model exists, label outputs as heuristic scores, not probabilities.
+Learner dashboard, diagnostic interface, interactive concept graph, mastery history, evidence panel, personalized practice plan and model benchmark dashboard. Clearly distinguish estimates from confirmed assessment outcomes.
 
-### Join validation
-Use DuckDB to measure matched and unmatched rows, multiplicity, output row count, duplicate amplification, null handling and inferred cardinality. Detect misleading overlaps such as unrelated sequential IDs. Use bounded execution and quoted identifiers. Export proposed SQL for user review; do not execute it against production databases automatically.
+## Windows environment and storage requirements
 
-### Feedback
-Record accepted, rejected and corrected relationships with provenance and model version. Retrain offline, compare with the previous model on held-out data and promote only after validation. Do not automatically treat all user feedback as ground truth.
+Keep repository, virtual environment, caches, datasets, models and outputs on D:. Never install project dependencies globally. If repository is on C:, stop and ask before relocating it. Check Python availability with `py -0p`; do not install another interpreter without approval. Example PowerShell setup from the repository root on D: (only if Python 3.11 is installed):
 
-## 9. Dataset and evaluation strategy
+```powershell
+$cache = 'D:\AI_Cache\relatix-ai'
+New-Item -ItemType Directory -Force -Path $cache, "$cache\temp" | Out-Null
+$env:PIP_CACHE_DIR = "$cache\pip"
+$env:UV_CACHE_DIR = "$cache\uv"
+$env:HF_HOME = "$cache\huggingface"
+$env:TORCH_HOME = "$cache\torch"
+$env:SENTENCE_TRANSFORMERS_HOME = "$cache\sentence-transformers"
+$env:XDG_CACHE_HOME = "$cache\general"
+$env:npm_config_cache = "$cache\npm"
+$env:TEMP = "$cache\temp"
+$env:TMP = "$cache\temp"
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e '.[dev]'
+.\.venv\Scripts\python.exe -m pytest
+```
 
-Use synthetic relational datasets with known keys, and investigate public benchmarks such as Chinook, Northwind, TPC-H and Valentine, subject to their licenses. Generate positive and hard-negative pairs with renamed columns, prefixes, missing values, duplicates, unrelated overlapping IDs and inconsistent formats.
+The install command assumes Codex has created pyproject.toml with a dev extra. Reuse an existing compatible venv. Create idempotent scripts/setup.ps1, activate.ps1, check_environment.ps1 and check_storage.ps1. Activation should apply session-local cache variables (document dot-sourcing). Configure VS Code interpreter to the repository venv. Ignore caches, secrets, venv, private learner data and model outputs in Git. Keep small synthetic fixtures tracked. Do not alter global environment variables, install WSL/Docker/CUDA, download large models or change system settings without approval. Some OS/application files may still use C:. Cloud Codex cannot configure the user's local Windows drive; generate scripts and provide local verification instructions instead.
 
-Split by source database or schema family before generating variants. Keep test datasets untouched during tuning. Unknown relationships are not automatically negatives. Report synthetic and real-data results separately.
+## Development milestones
 
-Compare exact matching, statistical matching, transformation-aware heuristics and ML models. Measure precision, recall, F1, PR-AUC, top-k recall, calibration error, transformation accuracy, false join rate, runtime and memory. Include ablations for semantic features and transformation search.
+1. Foundation: environment, documentation, curated skill DAG and question fixtures, BKT implementation, tests.
+2. Adaptive assessment: session state, response storage, gap ranking, information-gain selection, FastAPI endpoints.
+3. Evaluation: synthetic trajectories, baseline comparisons, calibration and reproducible reports.
+4. Product UI: assessment dashboard, graph, evidence and learning plans.
+5. Advanced ML: real benchmark preparation, fitted IRT, DKT and ablation studies.
+6. Release: privacy review, integration tests, documentation and optional deployment.
 
-Aspirational targets: 95% precision and 90% recall on a defined held-out benchmark, with 50,000 labelled candidate pairs if justified by dataset diversity. These are not achieved results or guarantees.
+## First milestone instructions for Codex
 
-## 10. Proposed API contracts
+- Inspect repository and git status first. Preserve existing work; if previous Relatix data-discovery code exists, report the conflict and request approval before removing or replacing it.
+- Create AGENTS.md, docs/ARCHITECTURE.md, docs/ML_STRATEGY.md and docs/ENVIRONMENT_SETUP.md.
+- Configure minimal pyproject.toml, gitignore, setup scripts and VS Code interpreter settings.
+- Implement validated prerequisite DAG, curated sample DSA questions and pure-Python BKT functions.
+- Include deterministic synthetic learner fixtures and unit tests for probability bounds, correct/incorrect updates, invalid parameters, cycle detection and fixture integrity.
+- Run tests if the environment permits; report actual results, dependency locations and blockers. Do not claim local Windows setup from a cloud environment.
+- Stop after milestone 1. Do not install heavy ML packages, implement frontend, push commits or delete existing code without approval.
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | /api/v1/datasets | Upload dataset |
-| GET | /api/v1/datasets/{id}/profile | Retrieve profile |
-| POST | /api/v1/discovery/jobs | Start discovery |
-| GET | /api/v1/discovery/jobs/{id} | Job status |
-| GET | /api/v1/discovery/jobs/{id}/relationships | Candidate relationships |
-| POST | /api/v1/relationships/{id}/validate | Validate candidate join |
-| POST | /api/v1/relationships/{id}/feedback | Record review |
-| GET | /api/v1/relationships/{id}/sql | Export proposed SQL |
+## Privacy and limitations
 
-A relationship record should include source and target table/column IDs, candidate direction, transformation specification, evidence, score type, score, inferred cardinality, validation metrics, review status and model version. Use explicit error responses and stable identifiers.
+Collect minimal learner data, allow deletion/export, avoid logging raw personal information, and use local storage initially. The engine is a learning aid, not a high-stakes hiring or grading authority. Predictions can be wrong due to sparse evidence, poor item design or model assumptions. Human review is required for question quality and prerequisite definitions.
 
-## 11. UI requirements
+## Status
 
-- Workspace with dataset upload and table previews.
-- Profiling panel with data quality statistics.
-- Interactive graph with table nodes and candidate relationship edges.
-- Evidence drawer showing before/after normalization and join metrics.
-- Accept, reject and correct actions; distinguish inferred from confirmed relationships.
-- SQL preview and export; clear warnings for uncertain or many-to-many joins.
-
-## 12. Security and privacy
-
-Process locally by default. Validate upload types, size and decompression limits; reject unsafe paths and malformed files. Treat spreadsheet contents as untrusted data; never execute formulas or macros. Avoid logging raw sensitive values. Restrict database connectors to read-only credentials, enforce query limits, and keep secrets out of Git. Provide dataset deletion and artifact cleanup. Never transmit uploaded data to external services without explicit consent.
-
-## 13. Implementation roadmap
-
-1. Foundation: ingestion, profiling, synthetic fixtures and tests.
-2. Discovery: candidate blocking, transformations, deterministic baseline and join validation.
-3. ML: labelled pairs, training, calibration, evaluation and versioned inference.
-4. Product: FastAPI endpoints, local dashboard, graph, evidence and feedback.
-5. Research: optional embeddings, Siamese/GNN experiments and ablations.
-6. Release: reproducible benchmarks, documentation, security checks and packaging.
-
-Estimated MVP: 3–4 weeks of focused development; adjust after the first milestone.
+Proposed project specification. No implementation, measured benchmarks or verified novelty claims yet. License to be selected by the repository owner.
